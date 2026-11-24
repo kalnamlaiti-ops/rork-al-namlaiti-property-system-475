@@ -1,11 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { StatusBadge } from "@/components/StatusBadge";
 import { useData } from "@/context/DataContext";
 import { computeInvoiceSettlement } from "@/lib/invoiceSettlement";
-import { Building2, Home, Users, FileText, AlertTriangle, CheckCircle2, Clock, MessageSquareWarning, ArrowRight, Receipt, Bookmark } from "lucide-react";
+import { Building2, Home, Users, FileText, AlertTriangle, CheckCircle2, Clock, MessageSquareWarning, ArrowRight, Bookmark } from "lucide-react";
 import { Link } from "react-router-dom";
-import { format } from "date-fns";
 
 function formatCurrency(amount: number) {
   return new Intl.NumberFormat("en-BH", {
@@ -17,7 +15,7 @@ function formatCurrency(amount: number) {
 }
 
 export default function Dashboard() {
-  const { buildings, units, leases, tenants, invoices, payments, complaints, getTenantById, getUnitById, getBuildingById } = useData();
+  const { buildings, units, leases, tenants, invoices, payments, complaints } = useData();
   const totalUnits = units.length;
   const occupied = units.filter((u) => u.status === "Occupied").length;
   const vacant = units.filter((u) => u.status === "Vacant").length;
@@ -55,12 +53,6 @@ export default function Dashboard() {
     { label: "Total Invoiced", value: formatCurrency(totalBilled), accent: "border-l-slate-400" },
     { label: "Total Collected", value: formatCurrency(totalCollected), accent: "border-l-emerald-500" },
     { label: "Outstanding", value: formatCurrency(outstanding), accent: "border-l-orange-500" },
-    {
-      label: "Overdue",
-      value: formatCurrency(overdueAmount),
-      sub: `${overdueInvoices} invoice${overdueInvoices === 1 ? "" : "s"}`,
-      accent: "border-l-red-500",
-    },
   ];
 
   const kpiCards = [
@@ -86,8 +78,6 @@ export default function Dashboard() {
     return { id: b.id, name: b.name, count: bTenants.length, tenants: bTenants };
   });
   const unassignedTenants = tenants.filter((t) => !t.buildingId && t.status === "Active").length;
-
-  const recentInvoices = [...invoices].sort((a, b) => new Date(b.dueDate).getTime() - new Date(a.dueDate).getTime()).slice(0, 5);
 
   return (
     <div className="space-y-6">
@@ -178,40 +168,9 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-base font-semibold">Recent Invoices</CardTitle>
-            <Link to="/invoices" className="flex items-center text-sm font-medium text-primary hover:underline">
-              View all <ArrowRight className="ml-1 h-4 w-4" />
-            </Link>
-          </CardHeader>
-          <CardContent className="pt-2">
-            <div className="space-y-4">
-              {recentInvoices.map((invoice) => {
-                const tenant = getTenantById(invoice.tenantId);
-                const unit = getUnitById(invoice.unitId);
-                const building = unit ? getBuildingById(unit.buildingId) : undefined;
-                return (
-                  <div key={invoice.id} className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-foreground">{tenant?.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {invoice.invoiceNumber} · {unit?.unitNumber} / {building?.name}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-semibold text-foreground">{formatCurrency(invoice.amount)}</p>
-                      <StatusBadge status={invoice.status} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {financeCards.map((c) => (
           <Card key={c.label} className={`border-l-4 ${c.accent} shadow-sm`}>
             <CardContent className="p-5">

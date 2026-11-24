@@ -43,6 +43,12 @@ export default function Dashboard() {
   );
   const totalBilled = billableInvoices.reduce((sum, i) => sum + i.amount, 0);
   const totalCollected = totalBilled - outstanding;
+  // Payments actually received in the current calendar month.
+  const nowDate = new Date();
+  const monthPrefix = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, "0")}`;
+  const monthPayments = payments.filter((p) => (p.paymentDate || "").startsWith(monthPrefix));
+  const monthCollected = monthPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  const monthCollectedLabel = nowDate.toLocaleDateString("en-GB", { month: "short" });
   const overdueInvoices = invoices.filter((i) => i.status === "Overdue").length;
   const overdueAmount = invoices
     .filter((i) => i.status === "Overdue")
@@ -51,6 +57,7 @@ export default function Dashboard() {
   // Finance cards — one consistent, minimal style with a subtle color accent.
   const financeCards: { label: string; value: string; accent: string; sub?: string }[] = [
     { label: "Total Invoiced", value: formatCurrency(totalBilled), accent: "border-l-slate-400" },
+    { label: `Collected · ${monthCollectedLabel}`, value: formatCurrency(monthCollected), sub: `${monthPayments.length} payment${monthPayments.length === 1 ? "" : "s"} this month`, accent: "border-l-emerald-500" },
     { label: "Total Collected", value: formatCurrency(totalCollected), accent: "border-l-emerald-500" },
     { label: "Outstanding", value: formatCurrency(outstanding), accent: "border-l-orange-500" },
   ];
@@ -170,7 +177,7 @@ export default function Dashboard() {
 
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {financeCards.map((c) => (
           <Card key={c.label} className={`border-l-4 ${c.accent} shadow-sm`}>
             <CardContent className="p-5">
